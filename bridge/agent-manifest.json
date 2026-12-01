@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "cad_preflight"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

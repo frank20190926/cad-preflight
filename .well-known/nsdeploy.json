@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "cad_preflight",
+      "front_man": "preflight_coordinator",
+      "aliases": [
+        "cad_preflight",
+        "preflight_coordinator"
+      ],
+      "url": "cad_preflight"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

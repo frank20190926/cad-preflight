@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browser-local preflight for ASCII DXF deliveries: privacy leaks, degenerate geometry, undeclared layers, quantities and a scrubbed export.">
+  <title>CADPreflight · CAD/DXF Preflight &amp; Quantity Desk</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="favicon.svg" alt="" width="22" height="22">
+      <h1>CADPreflight</h1>
+      <span class="brand-note">Browser-Local CAD/DXF Preflight &amp; Quantity Desk</span>
+    </div>
+    <nav class="sources" aria-label="Drawing source">
+      <button type="button" id="sample-kitchen" aria-pressed="true">Kitchen Remodel</button>
+      <button type="button" id="sample-offshore" aria-pressed="false">Offshore Deck</button>
+      <button type="button" id="sample-bath" aria-pressed="false">Compact Bath</button>
+      <button type="button" id="load-file" class="primary">Load .dxf</button>
+      <input type="file" id="file-input" accept=".dxf,.DXF" hidden>
+    </nav>
+    <a class="to-assistant" href="#assistant">Agent<span class="wide-only"> Workbench</span></a>
+  </header>
+
+  <main>
+    <p id="page-message" class="page-message" role="alert" hidden></p>
+    <div class="workbench">
+      <section class="sheet" aria-label="Drawing canvas">
+        <div class="sheet-bar">
+          <div class="sheet-title">
+            <h2 id="drawing-name" class="mono">Loading…</h2>
+            <p class="sheet-meta"><span id="drawing-version" class="mono"></span><span id="drawing-units"></span><span id="drawing-extents" class="mono"></span></p>
+          </div>
+          <div class="view-switch" id="view-switch" hidden>
+            <span id="view-state" role="status"></span>
+            <button type="button" id="view-toggle"></button>
+          </div>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-level" class="mono" title="Reset to 100%">100%</button>
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-fit">Fit</button>
+          </div>
+        </div>
+        <div class="canvas-zone" id="canvas-zone">
+          <svg id="cad-svg" role="img" aria-label="Drawing preview. Findings and quantities are listed beside it."></svg>
+          <p class="drop-hint">Drop an ASCII .dxf here · wheel to zoom · drag to pan</p>
+        </div>
+        <p id="canvas-note" class="canvas-note" role="status"></p>
+        <div class="layer-bar">
+          <div id="layer-list" class="layer-list" role="group" aria-label="Layer visibility"></div>
+          <button type="button" id="show-all-layers">Show All</button>
+        </div>
+        <p id="privacy-note" class="privacy-note">DXF parsing, geometry, and audit run locally in your browser. Nothing is uploaded to a server. If you enable the AI assistant below, messages and tool results go to the LLM provider you configure.</p>
+        <noscript><p class="page-message">CADPreflight needs JavaScript to read drawings.</p></noscript>
+      </section>
+
+      <section class="inspector" aria-label="Inspection">
+        <div class="tabs" role="tablist" aria-label="Inspection views">
+          <button type="button" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="true">Preflight Audit</button>
+          <button type="button" role="tab" id="tab-quantities" aria-controls="panel-quantities" aria-selected="false">Layers &amp; Quantities</button>
+          <button type="button" role="tab" id="tab-export" aria-controls="panel-export" aria-selected="false">Scrub &amp; Export</button>
+        </div>
+
+        <div class="panel" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit">
+          <dl class="status-strip">
+            <div><dt>Verdict</dt><dd id="verdict" class="mono verdict"></dd></div>
+            <div><dt>Errors</dt><dd id="count-errors" class="mono"></dd></div>
+            <div><dt>Warnings</dt><dd id="count-warnings" class="mono"></dd></div>
+            <div><dt>Info</dt><dd id="count-info" class="mono"></dd></div>
+            <div><dt>Entities</dt><dd id="count-entities" class="mono"></dd></div>
+          </dl>
+          <form id="terms-form" class="terms">
+            <label for="terms-input">Forbidden terms (comma-separated, e.g. client name or username)</label>
+            <div class="terms-row">
+              <input id="terms-input" type="text" autocomplete="off" spellcheck="false">
+              <button type="submit">Re-run Audit</button>
+            </div>
+          </form>
+          <ol id="finding-list" class="finding-list"></ol>
+        </div>
+
+        <div class="panel" id="panel-quantities" role="tabpanel" aria-labelledby="tab-quantities" hidden>
+          <h3>Layer quantities</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Layer</th><th scope="col">Status</th><th scope="col" class="num">Entities</th><th scope="col" class="num" id="length-head">Total Length</th><th scope="col" class="num" id="area-head">Closed Loop Sum</th></tr></thead>
+              <tbody id="layer-rows"></tbody>
+            </table>
+          </div>
+          <p class="caveat">Closed loop totals sum individual closed polylines without deducting overlaps; do not treat as net floor area.</p>
+          <h3>Closed outlines</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Entity</th><th scope="col">Layer</th><th scope="col" class="num" id="region-area-head">Area</th><th scope="col" class="num" id="region-perimeter-head">Perimeter</th></tr></thead>
+              <tbody id="region-rows"></tbody>
+            </table>
+          </div>
+          <p id="region-empty" class="caveat" hidden>No closed outlines in this drawing.</p>
+        </div>
+
+        <div class="panel" id="panel-export" role="tabpanel" aria-labelledby="tab-export" hidden>
+          <fieldset class="scrub-options">
+            <legend>Scrub options (DXF export)</legend>
+            <label><input type="checkbox" id="opt-scrubPrivate" checked> Scrub private headers &amp; text</label>
+            <label><input type="checkbox" id="opt-removeDegenerate" checked> Remove degenerate geometry</label>
+            <label><input type="checkbox" id="opt-declareOrphanLayers" checked> Declare orphan layers</label>
+            <label><input type="checkbox" id="opt-closeNearClosed" checked> Close near-closed outlines</label>
+          </fieldset>
+          <h3>Expected result</h3>
+          <p id="preview-summary"></p>
+          <ul id="preview-actions" class="action-list"></ul>
+          <p class="caveat">Scrubbed DXF output is a minimal ASCII DXF (block definitions and layouts are not preserved). Always keep your original source file.</p>
+          <div class="export-buttons">
+            <button type="button" id="export-dxf" class="primary">Export Scrubbed DXF</button>
+            <button type="button" id="export-markdown">Export Audit Report (.md)</button>
+          </div>
+          <div id="export-result" class="export-result" role="status" hidden>
+            <h3 id="export-title"></h3>
+            <p id="export-meta" class="mono"></p>
+            <p id="export-verdict"></p>
+            <p id="export-stale" class="stale" hidden>The drawing or settings changed after this file was made. Export again for the current version.</p>
+            <p><a id="export-link"></a></p>
+            <ul id="export-actions" class="action-list"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask CADPreflight</h2>
+      <p>The assistant can explain findings, highlight them on the drawing, switch samples and layers, total layer quantities, check pasted DXF text and prepare an export. It can also ask TrustDesk, a separate agent site, to verify a published agent site.</p>
+      <p class="assistant-note">Your messages and this page's data, including layer names and your forbidden terms, go to the LLM provider you choose in the settings below. You confirm an assistant export before it happens, and a contact with another site before anything is sent.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <ul class="agent-roster" aria-label="The three agents in this network">
+        <li><code>preflight_coordinator</code><b>Front agent</b>Reads the canvas state, switches samples, highlights findings and, after you confirm in a dialog, makes the scrubbed export.</li>
+        <li><code>delivery_auditor</code><b>Specialist</b>Runs six pre-delivery checks (privacy leaks, degenerate geometry, undeclared layers, missing units, near-closed gaps, unmodeled entities) and gives a fix order.</li>
+        <li><code>quantity_and_trust_specialist</code><b>Specialist</b>Totals line length and closed outline area by layer. After you agree on a consent card, it can ask TrustDesk on another origin to verify a published agent site.</li>
+      </ul>
+      <p class="roster-note">Read-only tools shared with other sites through the Action Bridge: <code>get_workbench_state</code>, <code>audit_dxf_snippet</code>, <code>measure_dxf_quantities</code>.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CADPreflight reads ASCII DXF only. It does not replace review by a qualified engineer.</p>
+    <nav aria-label="Open agent artifacts">
+      <a href="agent-manifest.json">agent-manifest.json</a>
+      <a href="cad_preflight.network.json">cad_preflight.network.json</a>
+      <a href="links.json">links.json</a>
+      <a href=".well-known/nsdeploy.json">.well-known/nsdeploy.json</a>
+      <a href="bridge/action-bridge.html">bridge/action-bridge.html</a>
+      <a id="trustdesk-link" href="https://ghea12.github.io/trustdesk/">TrustDesk — Agentic Site Verification Desk</a>
+    </nav>
+  </footer>
+</body>
+</html>

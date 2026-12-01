@@ -1,0 +1,88 @@
+{
+  "brand": "CADPreflight Assistant",
+  "networks": [
+    {
+      "name": "cad_preflight",
+      "front_man": "preflight_coordinator",
+      "hocon": "./cad_preflight.network.json",
+      "description": "Check an ASCII DXF before delivery: find privacy leaks and defects, review layer quantities and prepare a scrubbed copy.",
+      "tags": [
+        "agentified-website",
+        "cad",
+        "dxf",
+        "preflight"
+      ],
+      "sample_queries": [
+        "Audit the current Kitchen Remodel drawing and list every blocking defect with its layer and coordinates.",
+        "Highlight the near-closed outline on the canvas and tell me how to fix it before delivery.",
+        "Switch to the Offshore Deck sample and summarize total line lengths and closed loop areas by layer.",
+        "Prepare a scrubbed ASCII DXF export for the current drawing so all privacy leaks and errors are cleared.",
+        "Can you convert a binary AutoCAD .dwg file, stamp structural calculations, or verify this site with TrustDesk?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://ghea12.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "cad_preflight",
+    "front_man": "preflight_coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#B83222"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "cad_preflight",
+        "front_man": "preflight_coordinator",
+        "aliases": [
+          "cad_preflight",
+          "preflight_coordinator"
+        ],
+        "url": "cad_preflight"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workbench_state",
+      "load_sample_drawing",
+      "focus_finding",
+      "set_layer_visibility",
+      "run_custom_audit",
+      "prepare_scrubbed_export",
+      "audit_dxf_snippet",
+      "measure_dxf_quantities"
+    ]
+  }
+}
