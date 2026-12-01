@@ -96,4 +96,4 @@ DXF parsing, geometry and audit run in the browser. If you enable the assistant,
 - Scrubbed output is a minimal ASCII DXF. It has not been tested for opening in every CAD application. Keep the original file.
 - Privacy checks find user directory paths, email addresses and the terms you enter. Other personal data is not detected.
 - This is not an engineering review, structural calculation, certification or price estimate.
-- A live conversation with a real model and a real TrustDesk call have not been tested.
+- Live BYOK conversations (version-checked export confirmation dialog and cross-origin TrustDesk consent flow) have been verified on the published GitHub Pages site using Google AI Studio's OpenAI-compatible endpoint (`models/gemini-2.5-flash` and `models/gemini-2.5-flash-lite`).
